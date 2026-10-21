@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>デュクラス大阪様 Web集客レポート</title>
+<style>
+:root{--ink:#1d2433;--sub:#6b7280;--line:#e5e7eb;--bg:#ffffff;--soft:#f7f7f5;--acc:#2f4a7a;--gold:#9a7b4f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:16px;line-height:1.7}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:16px;flex-wrap:wrap}
+.client{font-size:15px;color:var(--sub)}
+h1{font-size:30px;margin:2px 0 0;letter-spacing:.02em}
+.meta{font-size:13px;color:var(--sub);text-align:right;line-height:1.8}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 8px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line)}
+.tabs a{font-size:14px;color:var(--acc);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:6px}
+.tabs a:hover{background:var(--soft)}
+section{margin-top:40px;overflow-x:auto}
+h2{font-size:22px;margin:0 0 14px;padding-left:10px;border-left:4px solid var(--acc)}
+h3{font-size:17px;margin:26px 0 10px}
+table.t{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+.t th,.t td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t thead th{font-size:13px;color:var(--sub);font-weight:600;text-align:right;border-bottom:1px solid var(--ink);background:#fff}
+.t thead th:first-child{text-align:left}
+.t tbody th{text-align:left;font-weight:500}
+.t td{text-align:right;font-variant-numeric:tabular-nums}
+.t td.sub{color:var(--sub)}.muted{color:var(--sub);font-size:13px}
+.t tbody tr:nth-child(even){background:var(--soft)}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+.comment{margin-top:14px;background:#fbf8f2;border:1px solid #efe6d6;border-radius:8px;padding:12px 16px}
+.clabel{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.comment ul{margin:0;padding-left:1.2em}
+.chart{width:100%;height:auto;margin:4px 0 6px}
+.chart .bar{fill:#c9d3e6}.chart .pyline{fill:none;stroke:var(--gold);stroke-width:2}.chart .pydot{fill:var(--gold)}
+.chart .ax{font-size:13px;fill:var(--sub);text-anchor:middle}
+.legend{font-size:13px;color:var(--sub);margin-bottom:12px}
+.lg{display:inline-block;width:14px;height:10px;margin:0 6px 0 14px;vertical-align:middle}
+.lg.bar{background:#c9d3e6;margin-left:0}.lg.line{height:2px;background:var(--gold)}
+footer{margin-top:48px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--soft);padding:20px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:32px 28px;width:100%;max-width:360px}
+.box h1{font-size:20px;margin:0 0 4px}.box p{font-size:13px;color:var(--sub);margin:0 0 20px}
+.box label{display:block;font-size:13px;margin:12px 0 4px}
+.box input{width:100%;font-size:16px;padding:10px 12px;border:1px solid #cbd0d8;border-radius:8px}
+.box button{margin-top:20px;width:100%;font-size:16px;padding:11px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+.box .err{color:#b42318;font-size:13px;min-height:18px;margin-top:10px}
+@media print{.tabs,#gate{display:none}section{page-break-inside:avoid}}
+</style></head><body>
+<!--GATE-->
+<div id="gate"><form class="box" id="f" autocomplete="on">
+  <h1>Web集客レポート</h1><p>デュクラス大阪様</p>
+  <label for="u">ID</label><input id="u" name="username" autocomplete="username" required>
+  <label for="p">パスワード</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">開く</button><div class="err" id="err"></div>
+</form></div>
+<main id="app" hidden></main>
+<script>
+const SALT="__SALT__",IV="__IV__",CT="__CT__",ITER=__ITER__;
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open_(id,pw){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(id.trim()+":"+pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(SALT),iterations:ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(IV)},key,b(CT));
+  return new TextDecoder().decode(pt);
+}
+function show(html){const a=document.getElementById("app");a.innerHTML=html;a.hidden=false;document.getElementById("gate").remove();}
+document.getElementById("f").addEventListener("submit",async ev=>{
+  ev.preventDefault();const u=document.getElementById("u").value,p=document.getElementById("p").value;
+  document.getElementById("err").textContent="確認しています…";
+  try{const h=await open_(u,p);try{sessionStorage.setItem("dc_l",JSON.stringify([u,p]))}catch(e){}show(h);}
+  catch(e){document.getElementById("err").textContent="IDかパスワードが違います";}
+});
+(async()=>{try{const s=JSON.parse(sessionStorage.getItem("dc_l")||"null");if(s)show(await open_(s[0],s[1]));}catch(e){}})();
+</script>
+</body></html>
