@@ -1,0 +1,52 @@
+name: デュクラス大阪 ダッシュボード更新
+on:
+  schedule:
+    - cron: "0 22 * * *"   # 毎朝7:00（日本時間）
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: Asia/Tokyo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q google-auth google-analytics-data google-api-python-client cryptography
+      - name: 鍵と来館数を一時ファイルに出す
+        env:
+          GA_SA_JSON: ${{ secrets.GA_SA_JSON }}
+          VISITS_JSON: ${{ secrets.VISITS_JSON }}
+        run: |
+          printf '%s' "$GA_SA_JSON" > sa.json
+          printf '%s' "$VISITS_JSON" > visits.json
+      - name: データ取得
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/sa.json
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+        run: python fetch.py
+      - name: 画面を作って暗号化
+        env:
+          DASH_ID: ${{ secrets.DASH_ID }}
+          DASH_PW: ${{ secrets.DASH_PW }}
+        run: python build.py
+      - name: 一時ファイルを消す
+        if: always()
+        run: rm -f sa.json data.json visits.json preview_平文.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
